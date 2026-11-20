@@ -79,9 +79,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:10
   .columns{display:block;height:auto;margin-top:0}
   .columns>div{height:auto!important}
   .mob-col{display:none}
-  .mob-col.active{display:flex;flex-direction:column}
-  #pack-articles{max-height:60vh;overflow-y:auto}
-  #pack-kollin{max-height:none}
+  .mob-col.active{display:flex;flex-direction:column;height:auto!important}
+  #pack-articles{max-height:none;overflow-y:visible;flex:none}
+  #pack-kollin{max-height:none;flex:none}
   .article-item{padding:11px 10px;min-height:44px}
   .kolli-item{padding:9px 8px;min-height:40px}
   .kolli-body{min-height:60px}
@@ -582,12 +582,16 @@ async function openFraktOrder(spId) {
 
 function renderPackView() {
   var o = currentOrder;
-  // On desktop, ensure both columns are visible
+  var artCol = document.getElementById('mob-art-col');
+  var kolCol = document.getElementById('mob-kol-col');
   if (window.innerWidth > 700) {
-    var artCol = document.getElementById('mob-art-col');
-    var kolCol = document.getElementById('mob-kol-col');
-    if (artCol) artCol.style.display = 'flex';
-    if (kolCol) kolCol.style.display = 'flex';
+    // Desktop: show both columns with fixed height for scroll
+    if (artCol) { artCol.style.display = 'flex'; artCol.style.height = 'calc(100vh - 180px)'; }
+    if (kolCol) { kolCol.style.display = 'flex'; kolCol.style.height = 'calc(100vh - 180px)'; }
+  } else {
+    // Mobile: natural height, page scrolls
+    if (artCol) { artCol.style.height = 'auto'; }
+    if (kolCol) { kolCol.style.height = 'auto'; }
   }
   var unpacked = o.articles.filter(function(a) { return a.kolli === null; });
   document.getElementById('unpack-count').textContent = unpacked.length > 0 ? unpacked.length + ' kvar' : '\u2713 Alla packade';
