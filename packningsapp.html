@@ -95,7 +95,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:10
   .main{padding:.75rem}
   .art-btn{min-width:32px;min-height:32px;font-size:15px;padding:4px 6px}
   .drag-handle{font-size:15px;padding:0 4px}
+  .mob-pack-btn{background:var(--accent)!important;color:#fff!important;border-radius:5px;font-size:16px!important;min-width:36px}
 }
+/* Hide mob-pack-btn on desktop */
+@media(min-width:701px){.mob-pack-btn{display:none}}
 .col-label{font-size:11px;font-weight:700;color:#D0D0CE;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .article-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:5px;background:var(--surface);cursor:grab;user-select:none;transition:box-shadow .1s,background .1s}
 .article-item:hover{background:var(--surface2);border-color:var(--border2)}
@@ -606,6 +609,8 @@ function renderPackView() {
       var name = document.createElement('span'); name.className = 'ai-name'; name.textContent = a.name; if (a.isBackorder) { var boBadge = document.createElement('span'); boBadge.style.cssText = 'font-size:10px;background:#f5a623;color:white;border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:middle'; boBadge.textContent = 'RESTORDER'; name.appendChild(boBadge); }
       var qty = document.createElement('span'); qty.className = 'ai-qty'; qty.textContent = a.qty;
       var actions = document.createElement('div'); actions.className = 'art-actions';
+      var packBtn = document.createElement('button'); packBtn.className = 'art-btn mob-pack-btn'; packBtn.title = 'Lägg i kolli'; packBtn.textContent = '\ud83d\udce6';
+      (function(aid) { packBtn.onclick = function(e) { e.stopPropagation(); e.preventDefault(); openPackInKolliModal(aid); }; })(a.id);
       var splitBtn = document.createElement('button'); splitBtn.className = 'art-btn'; splitBtn.title = 'Dela upp'; splitBtn.textContent = '✂';
       (function(aid) { splitBtn.onclick = function(e) { e.stopPropagation(); e.preventDefault(); splitArticle(aid); }; })(a.id);
       var serialBtn = document.createElement('button'); serialBtn.className = 'art-btn'; serialBtn.title = 'Serie-/lotnummer'; serialBtn.textContent = '\ud83d\udd22';
@@ -615,7 +620,7 @@ function renderPackView() {
       (function(aid) { editBtn.onclick = function(e) { e.stopPropagation(); e.preventDefault(); openEditQty(aid); }; })(a.id);
       var delBtn = document.createElement('button'); delBtn.className = 'art-btn'; delBtn.title = 'Ta bort'; delBtn.textContent = '\ud83d\uddd1';
       (function(aid) { delBtn.onclick = function(e) { e.stopPropagation(); e.preventDefault(); deleteArticle(aid); }; })(a.id);
-      actions.appendChild(splitBtn); actions.appendChild(serialBtn); actions.appendChild(editBtn); actions.appendChild(delBtn);
+      actions.appendChild(packBtn); actions.appendChild(splitBtn); actions.appendChild(serialBtn); actions.appendChild(editBtn); actions.appendChild(delBtn);
       d.appendChild(handle); d.appendChild(name); d.appendChild(qty);
       if (a.location) { var loc = document.createElement('span'); loc.className = 'ai-loc'; loc.textContent = a.location; d.appendChild(loc); }
       d.appendChild(actions);
@@ -1342,6 +1347,58 @@ async function handleAddExcel(file) {
   } catch(e) {
     alert('Fel vid inläsning: ' + e.message);
   }
+}
+
+// ── Mobile: place article in kolli ──
+function openPackInKolliModal(aid) {
+  var a = currentOrder.articles.find(function(x) { return x.id === aid; });
+  if (!a) return;
+  var kollin = currentOrder.kollin.filter(function(k) { return !k.pallId; });
+  var pallar = currentOrder.pallar || [];
+  var existing = document.getElementById('mob-kolli-modal'); if (existing) existing.remove();
+  var overlay = document.createElement('div'); overlay.id = 'mob-kolli-modal'; overlay.className = 'modal-overlay';
+  var modal = document.createElement('div'); modal.className = 'modal';
+  var h3 = document.createElement('h3'); h3.textContent = 'Lägg i kolli';
+  var artName = document.createElement('div'); artName.style.cssText = 'font-size:13px;color:var(--text2);margin-bottom:1rem;font-weight:500'; artName.textContent = a.name + ' – ' + a.qty;
+  modal.appendChild(h3); modal.appendChild(artName);
+  // List kolli as big tap targets
+  kollin.forEach(function(k) {
+    var items = currentOrder.articles.filter(function(x) { return x.kolli === k.id; });
+    var btn = document.createElement('button');
+    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:6px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:inherit;font-size:14px;cursor:pointer;';
+    btn.innerHTML = '<strong>' + esc(k.label) + '</strong> <span style="font-size:12px;color:var(--text3)">' + items.length + ' art.</span>';
+    btn.onclick = function() {
+      a.kolli = k.id;
+      overlay.remove();
+      scheduleSave(); renderPackView();
+      // Switch to kollin tab on mobile so user sees result
+      if (window.innerWidth <= 700) mobTab('kol');
+    };
+    modal.appendChild(btn);
+  });
+  // Also list kolli inside pallar
+  pallar.forEach(function(p) {
+    var pallKollin = currentOrder.kollin.filter(function(k) { return k.pallId === p.id; });
+    if (pallKollin.length === 0) return;
+    var pallLabel = document.createElement('div'); pallLabel.style.cssText = 'font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px'; pallLabel.textContent = p.nr;
+    modal.appendChild(pallLabel);
+    pallKollin.forEach(function(k) {
+      var items = currentOrder.articles.filter(function(x) { return x.kolli === k.id; });
+      var btn = document.createElement('button');
+      btn.style.cssText = 'display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:6px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:inherit;font-size:14px;cursor:pointer;';
+      btn.innerHTML = '<strong>' + esc(k.label) + '</strong> <span style="font-size:12px;color:var(--text3)">' + items.length + ' art.</span>';
+      btn.onclick = function() {
+        a.kolli = k.id;
+        overlay.remove();
+        scheduleSave(); renderPackView();
+        if (window.innerWidth <= 700) mobTab('kol');
+      };
+      modal.appendChild(btn);
+    });
+  });
+  var cancelBtn = document.createElement('button'); cancelBtn.className = 'btn btn-sm'; cancelBtn.style.cssText = 'width:100%;margin-top:8px;justify-content:center'; cancelBtn.textContent = 'Avbryt'; cancelBtn.onclick = function() { overlay.remove(); };
+  modal.appendChild(cancelBtn);
+  overlay.appendChild(modal); document.body.appendChild(overlay);
 }
 
 // ── Mobile tab switching ──
