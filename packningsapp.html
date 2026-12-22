@@ -99,6 +99,20 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:10
 }
 /* Hide mob-pack-btn on desktop */
 @media(min-width:701px){.mob-pack-btn{display:none}}
+.loading-row{display:flex;align-items:center;gap:10px;color:var(--text2);font-size:13px}
+.spinner{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-msg{margin-top:10px;padding:8px 12px;border-radius:var(--radius-sm);background:var(--red-bg);color:var(--red-fg);font-size:13px}
+.save-status{font-size:12px;color:#A8A8A6;min-height:16px;margin-bottom:4px}
+.pick-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.pick-row:last-child{border-bottom:none}
+.pick-name{flex:1;min-width:180px;font-weight:500;color:var(--text)}
+.pick-loc{font-size:11px;color:var(--text2);background:var(--surface2);border-radius:3px;padding:1px 6px;border:1px solid var(--border);white-space:nowrap}
+.pick-ordered{font-size:12px;color:var(--text2);white-space:nowrap}
+.pick-input{width:70px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;text-align:center;background:#fff;color:var(--text)}
+.pick-input.ok{border-color:#22c55e}
+.pick-input.short{border-color:#f59e0b;background:#FFF8E8}
+.pick-status{font-size:12px;font-weight:600;min-width:64px;white-space:nowrap}
 .col-label{font-size:11px;font-weight:700;color:#D0D0CE;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .article-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:5px;background:var(--surface);cursor:grab;user-select:none;transition:box-shadow .1s,background .1s}
 .article-item:hover{background:var(--surface2);border-color:var(--border2)}
@@ -559,7 +573,7 @@ async function startEmptyOrder() {
 }
 
 function showNewOrder() { document.getElementById('packare-list-view').style.display='none'; document.getElementById('packare-new-view').style.display='block'; document.getElementById('packare-pack-view').style.display='none'; }
-function showPackareList() { currentOrder=null; currentOrderId=null; document.getElementById('packare-list-view').style.display='block'; document.getElementById('packare-new-view').style.display='none'; document.getElementById('packare-pack-view').style.display='none'; loadPackareList(); }
+function showPackareList() { currentOrder=null; currentOrderId=null; document.getElementById('packare-list-view').style.display='block'; document.getElementById('packare-new-view').style.display='none'; document.getElementById('packare-pack-view').style.display='none'; document.getElementById('packare-pick-view').style.display='none'; loadPackareList(); }
 function showFraktList() { currentOrder=null; currentOrderId=null; document.getElementById('frakt-list-view').style.display='block'; document.getElementById('frakt-detail-view').style.display='none'; }
 
 async function openPackOrder(spId) {
@@ -568,7 +582,7 @@ async function openPackOrder(spId) {
   if (!o) return;
   currentOrder = o; currentOrderId = spId;
   document.getElementById('pack-order-label').textContent = o.orderNum + (o.customer ? ' \u2013 ' + o.customer : '');
-  document.getElementById('packare-list-view').style.display='none'; document.getElementById('packare-new-view').style.display='none'; document.getElementById('packare-pack-view').style.display='block';
+  document.getElementById('packare-list-view').style.display='none'; document.getElementById('packare-new-view').style.display='none'; document.getElementById('packare-pick-view').style.display='none'; document.getElementById('packare-pack-view').style.display='block';
   renderPackView();
 }
 
@@ -1198,6 +1212,7 @@ function renderPickView() {
 
 function startPackingFromPick() {
   var o = currentOrder;
+  if (!o) { showPackareList(); return; }
   var unit;
   // Apply picked quantities - create backorders for shortfalls
   var newArticles = [];
